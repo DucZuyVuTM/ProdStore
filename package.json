@@ -1,0 +1,26 @@
+{
+  "name": "grpc-shopping-list",
+  "version": "1.0.0",
+  "description": "gRPC Shopping List Management System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "client": "node client/index.js",
+    "dev": "concurrently \"npm start\" \"npm run client\"",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.9.14",
+    "@grpc/proto-loader": "^0.7.10",
+    "express": "^4.18.2",
+    "express-handlebars": "^7.1.2",
+    "uuid": "^9.0.1",
+    "concurrently": "^8.2.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  },
+  "keywords": ["grpc", "shopping-list", "nodejs"],
+  "author": "",
+  "license": "MIT"
+}

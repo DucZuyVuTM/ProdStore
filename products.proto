@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package products;
+
+service ProductService {
+  rpc AddProduct(AddProductRequest) returns (ProductResponse);
+  rpc UpdateProduct(UpdateProductRequest) returns (ProductResponse);
+  rpc DeleteProduct(DeleteProductRequest) returns (DeleteResponse);
+  rpc GetAllProducts(GetAllProductsRequest) returns (ProductListResponse);
+  rpc MarkAsPurchased(MarkPurchasedRequest) returns (ProductResponse);
+}
+
+message Product {
+  string id = 1;
+  string name = 2;
+  int32 quantity = 3;
+  bool purchased = 4;
+  int64 created_at = 5;
+  int64 updated_at = 6;
+}
+
+message AddProductRequest {
+  string name = 1;
+  int32 quantity = 2;
+}
+
+message UpdateProductRequest {
+  string id = 1;
+  string name = 2;
+  int32 quantity = 3;
+}
+
+message DeleteProductRequest {
+  string id = 1;
+}
+
+message GetAllProductsRequest {}
+
+message MarkPurchasedRequest {
+  string id = 1;
+  bool purchased = 2;
+}
+
+message ProductResponse {
+  bool success = 1;
+  string message = 2;
+  Product product = 3;
+}
+
+message ProductListResponse {
+  bool success = 1;
+  string message = 2;
+  repeated Product products = 3;
+}
+
+message DeleteResponse {
+  bool success = 1;
+  string message = 2;
+}

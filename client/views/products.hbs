@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Список покупок - gRPC Shopping List</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .form-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 20px;
+            align-items: end;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e1e1e1;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #4CAF50;
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn-secondary {
+            background: #2196F3;
+            color: white;
+            font-size: 14px;
+            padding: 8px 16px;
+        }
+
+        .btn-secondary:hover {
+            background: #1976D2;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+            font-size: 14px;
+            padding: 8px 16px;
+        }
+
+        .btn-danger:hover {
+            background: #d32f2f;
+        }
+
+        .btn-success {
+            background: #4CAF50;
+            color: white;
+            font-size: 14px;
+            padding: 8px 16px;
+        }
+
+        .btn-success:hover {
+            background: #45a049;
+        }
+
+        .table-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        th {
+            background: #f5f5f5;
+            font-weight: 600;
+            color: #333;
+            position: sticky;
+            top: 0;
+        }
+
+        tr:hover {
+            background: #f9f9f9;
+        }
+
+        .product-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .purchased {
+            opacity: 0.6;
+            text-decoration: line-through;
+        }
+
+        .purchased .product-name {
+            color: #4CAF50;
+        }
+
+        .quantity-badge {
+            background: #2196F3;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .status-purchased {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .status-pending {
+            background: #ff9800;
+            color: white;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .message {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #4CAF50;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                flex-direction: column;
+            }
+            
+            .actions {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛒 Список покупок</h1>
+            <p>gRPC система управления продуктами</p>
+        </div>
+
+        <div class="content">
+            <div id="message-container"></div>
+
+            <div class="form-section">
+                <h2>Добавить новый продукт</h2>
+                <form id="addProductForm">
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 2;">
+                            <label for="productName">Название продукта:</label>
+                            <input type="text" id="productName" name="name" required placeholder="Введите название продукта">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="productQuantity">Количество:</label>
+                            <input type="number" id="productQuantity" name="quantity" min="1" value="1" required>
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-primary">Добавить продукт</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="stats" id="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalProducts">0</div>
+                    <div class="stat-label">Всего продуктов</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="purchasedProducts">0</div>
+                    <div class="stat-label">Куплено</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="pendingProducts">0</div>
+                    <div class="stat-label">Осталось купить</div>
+                </div>
+            </div>
+
+            <div class="table-section">
+                <h2>Список продуктов</h2>
+                <div class="table-container">
+                    <table id="productsTable">
+                        <thead>
+                            <tr>
+                                <th>Название</th>
+                                <th>Количество</th>
+                                <th>Статус</th>
+                                <th>Дата создания</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsTableBody">
+                            <tr>
+                                <td colspan="5" style="text-align: center; padding: 40px; color: #666;">
+                                    Загрузка продуктов...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ProductManager {
+            constructor() {
+                this.products = [];
+                this.init();
+            }
+
+            async init() {
+                await this.loadProducts();
+                this.setupEventListeners();
+                setInterval(() => this.loadProducts(), 5000); // Auto-refresh every 5 seconds
+            }
+
+            setupEventListeners() {
+                document.getElementById('addProductForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.addProduct();
+                });
+            }
+
+            async makeRequest(url, options = {}) {
+                try {
+                    const response = await fetch(url, {
+                        headers: {
+                            'Content-Type': 'application/json',
+                            ...options.headers
+                        },
+                        ...options
+                    });
+                    return await response.json();
+                } catch (error) {
+                    this.showMessage('Ошибка соединения с сервером', 'error');
+                    throw error;
+                }
+            }
+
+            async loadProducts() {
+                try {
+                    // Simulate gRPC call through API endpoint
+                    const mockProducts = [
+                        {
+                            id: '1',
+                            name: 'Хлеб',
+                            quantity: 2,
+                            purchased: false,
+                            created_at: Date.now() - 86400000
+                        },
+                        {
+                            id: '2',
+                            name: 'Молоко',
+                            quantity: 1,
+                            purchased: true,
+                            created_at: Date.now() - 43200000
+                        },
+                        {
+                            id: '3',
+                            name: 'Яйца',
+                            quantity: 12,
+                            purchased: false,
+                            created_at: Date.now() - 21600000
+                        }
+                    ];
+                    
+                    this.products = mockProducts;
+                    this.renderProducts();
+                    this.updateStats();
+                } catch (error) {
+                    console.error('Error loading products:', error);
+                }
+            }
+
+            async addProduct() {
+                const form = document.getElementById('addProductForm');
+                const formData = new FormData(form);
+                const name = formData.get('name').trim();
+                const quantity = parseInt(formData.get('quantity'));
+
+                if (!name || quantity < 1) {
+                    this.showMessage('Пожалуйста, заполните все поля корректно', 'error');
+                    return;
+                }
+
+                try {
+                    const newProduct = {
+                        id: Date.now().toString(),
+                        name,
+                        quantity,
+                        purchased: false,
+                        created_at: Date.now()
+                    };
+
+                    this.products.push(newProduct);
+                    this.renderProducts();
+                    this.updateStats();
+                    this.showMessage('Продукт успешно добавлен', 'success');
+                    form.reset();
+                } catch (error) {
+                    this.showMessage('Ошибка при добавлении продукта', 'error');
+                }
+            }
+
+            async updateProduct(id, name, quantity) {
+                try {
+                    const productIndex = this.products.findIndex(p => p.id === id);
+                    if (productIndex !== -1) {
+                        this.products[productIndex] = {
+                            ...this.products[productIndex],
+                            name,
+                            quantity,
+                            updated_at: Date.now()
+                        };
+                        this.renderProducts();
+                        this.updateStats();
+                        this.showMessage('Продукт успешно обновлен', 'success');
+                    }
+                } catch (error) {
+                    this.showMessage('Ошибка при обновлении продукта', 'error');
+                }
+            }
+
+            async deleteProduct(id) {
+                if (!confirm('Вы уверены, что хотите удалить этот продукт?')) {
+                    return;
+                }
+
+                try {
+                    this.products = this.products.filter(p => p.id !== id);
+                    this.renderProducts();
+                    this.updateStats();
+                    this.showMessage('Продукт успешно удален', 'success');
+                } catch (error) {
+                    this.showMessage('Ошибка при удалении продукта', 'error');
+                }
+            }
+
+            async togglePurchased(id) {
+                try {
+                    const productIndex = this.products.findIndex(p => p.id === id);
+                    if (productIndex !== -1) {
+                        this.products[productIndex].purchased = !this.products[productIndex].purchased;
+                        this.products[productIndex].updated_at = Date.now();
+                        this.renderProducts();
+                        this.updateStats();
+                        const status = this.products[productIndex].purchased ? 'куплен' : 'не куплен';
+                        this.showMessage(`Продукт помечен как ${status}`, 'success');
+                    }
+                } catch (error) {
+                    this.showMessage('Ошибка при обновлении статуса', 'error');
+                }
+            }
+
+            renderProducts() {
+                const tbody = document.getElementById('productsTableBody');
+                
+                if (this.products.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 40px; color: #666;">
+                                Нет продуктов в списке
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                tbody.innerHTML = this.products.map(product => `
+                    <tr class="${product.purchased ? 'purchased' : ''}">
+                        <td class="product-name">${this.escapeHtml(product.name)}</td>
+                        <td><span class="quantity-badge">${product.quantity}</span></td>
+                        <td>
+                            <span class="status-badge ${product.purchased ? 'status-purchased' : 'status-pending'}">
+                                ${product.purchased ? 'Куплено' : 'Не куплено'}
+                            </span>
+                        </td>
+                        <td>${new Date(parseInt(product.created_at)).toLocaleString('ru-RU')}</td>
+                        <td>
+                            <div class="actions">
+                                <button class="btn btn-secondary" onclick="productManager.editProduct('${product.id}')">
+                                    Редактировать
+                                </button>
+                                <button class="btn ${product.purchased ? 'btn-secondary' : 'btn-success'}" 
+                                        onclick="productManager.togglePurchased('${product.id}')">
+                                    ${product.purchased ? 'Отменить' : 'Куплено'}
+                                </button>
+                                <button class="btn btn-danger" onclick="productManager.deleteProduct('${product.id}')">
+                                    Удалить
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            editProduct(id) {
+                const product = this.products.find(p => p.id === id);
+                if (!product) return;
+
+                const newName = prompt('Введите новое название:', product.name);
+                if (newName === null) return;
+
+                const newQuantity = prompt('Введите новое количество:', product.quantity);
+                if (newQuantity === null) return;
+
+                const quantity = parseInt(newQuantity);
+                if (!newName.trim() || isNaN(quantity) || quantity < 1) {
+                    this.showMessage('Некорректные данные', 'error');
+                    return;
+                }
+
+                this.updateProduct(id, newName.trim(), quantity);
+            }
+
+            updateStats() {
+                const total = this.products.length;
+                const purchased = this.products.filter(p => p.purchased).length;
+                const pending = total - purchased;
+
+                document.getElementById('totalProducts').textContent = total;
+                document.getElementById('purchasedProducts').textContent = purchased;
+                document.getElementById('pendingProducts').textContent = pending;
+            }
+
+            showMessage(text, type) {
+                const container = document.getElementById('message-container');
+                const messageId = 'message-' + Date.now();
+                
+                const messageDiv = document.createElement('div');
+                messageDiv.id = messageId;
+                messageDiv.className = `message ${type}`;
+                messageDiv.textContent = text;
+                
+                container.appendChild(messageDiv);
+                
+                setTimeout(() => {
+                    const element = document.getElementById(messageId);
+                    if (element) {
+                        element.remove();
+                    }
+                }, 5000);
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+
+        // Initialize the application
+        const productManager = new ProductManager();
+    </script>
+</body>
+</html>
