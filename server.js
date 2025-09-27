@@ -1,210 +1,108 @@
-const grpc = require('@grpc/grpc-js');
-const protoLoader = require('@grpc/proto-loader');
-const { v4: uuidv4 } = require('uuid');
+const PROTO_PATH = "./phonebook.proto";
 
-// Load the protocol buffer
-const PROTO_PATH = './products.proto';
-const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
+var grpc = require("@grpc/grpc-js");
+var protoLoader = require("@grpc/proto-loader");
+
+var packageDefinition = protoLoader.loadSync(PROTO_PATH, {
   keepCase: true,
   longs: String,
   enums: String,
-  defaults: true,
-  oneofs: true,
+  arrays: true
 });
 
-const productsProto = grpc.loadPackageDefinition(packageDefinition).products;
+var phonebookProto = grpc.loadPackageDefinition(packageDefinition);
 
-// In-memory storage for products
-let products = new Map();
+const { v4: uuidv4 } = require("uuid");
 
-// gRPC service implementations
-const productService = {
-  addProduct: (call, callback) => {
-    try {
-      const { name, quantity } = call.request;
-      
-      if (!name || quantity < 0) {
-        return callback(null, {
-          success: false,
-          message: 'Invalid product data. Name is required and quantity must be non-negative.',
-          product: null
-        });
-      }
-
-      const product = {
-        id: uuidv4(),
-        name,
-        quantity,
-        purchased: false,
-        created_at: Date.now(),
-        updated_at: Date.now()
-      };
-
-      products.set(product.id, product);
-
-      callback(null, {
-        success: true,
-        message: 'Product added successfully',
-        product
-      });
-    } catch (error) {
-      callback(null, {
-        success: false,
-        message: `Error adding product: ${error.message}`,
-        product: null
-      });
-    }
-  },
-
-  updateProduct: (call, callback) => {
-    try {
-      const { id, name, quantity } = call.request;
-      
-      if (!products.has(id)) {
-        return callback(null, {
-          success: false,
-          message: 'Product not found',
-          product: null
-        });
-      }
-
-      if (!name || quantity < 0) {
-        return callback(null, {
-          success: false,
-          message: 'Invalid product data. Name is required and quantity must be non-negative.',
-          product: null
-        });
-      }
-
-      const product = products.get(id);
-      product.name = name;
-      product.quantity = quantity;
-      product.updated_at = Date.now();
-      
-      products.set(id, product);
-
-      callback(null, {
-        success: true,
-        message: 'Product updated successfully',
-        product
-      });
-    } catch (error) {
-      callback(null, {
-        success: false,
-        message: `Error updating product: ${error.message}`,
-        product: null
-      });
-    }
-  },
-
-  deleteProduct: (call, callback) => {
-    try {
-      const { id } = call.request;
-      
-      if (!products.has(id)) {
-        return callback(null, {
-          success: false,
-          message: 'Product not found'
-        });
-      }
-
-      products.delete(id);
-
-      callback(null, {
-        success: true,
-        message: 'Product deleted successfully'
-      });
-    } catch (error) {
-      callback(null, {
-        success: false,
-        message: `Error deleting product: ${error.message}`
-      });
-    }
-  },
-
-  getAllProducts: (call, callback) => {
-    try {
-      const productList = Array.from(products.values());
-      
-      callback(null, {
-        success: true,
-        message: 'Products retrieved successfully',
-        products: productList
-      });
-    } catch (error) {
-      callback(null, {
-        success: false,
-        message: `Error retrieving products: ${error.message}`,
-        products: []
-      });
-    }
-  },
-
-  markAsPurchased: (call, callback) => {
-    try {
-      const { id, purchased } = call.request;
-      
-      if (!products.has(id)) {
-        return callback(null, {
-          success: false,
-          message: 'Product not found',
-          product: null
-        });
-      }
-
-      const product = products.get(id);
-      product.purchased = purchased;
-      product.updated_at = Date.now();
-      
-      products.set(id, product);
-
-      callback(null, {
-        success: true,
-        message: `Product marked as ${purchased ? 'purchased' : 'not purchased'}`,
-        product
-      });
-    } catch (error) {
-      callback(null, {
-        success: false,
-        message: `Error updating purchase status: ${error.message}`,
-        product: null
-      });
-    }
-  }
-};
-
-// Create and start the gRPC server
 const server = new grpc.Server();
-server.addService(productsProto.ProductService.service, productService);
-
-const PORT = '50051';
-server.bindAsync(`0.0.0.0:${PORT}`, grpc.ServerCredentials.createInsecure(), (err, port) => {
-  if (err) {
-    console.error('Failed to bind server:', err);
-    return;
+const subscribers = [ 
+  { 
+    id: "a68b823c-7ca6-44bc-b721-fb4d5312cafc",
+    name: "Иван",
+    surname: "Иванов",
+    number: "987654321",
+    age: 23,
+    address: "Москва 1"
+  },
+  {
+    id: "34415c7c-f82d-4e44-88ca-ae2a1aaa92b7",
+    name: "Пётр",
+    surname: "Петров",
+    number: "123456789",
+    age: 20,
+    address: "Москва 2"
   }
-  
-  console.log(`gRPC Server running on port ${port}`);
-  server.start();
-  
-  // Add some sample data
-  const sampleProducts = [
-    { name: 'Хлеб', quantity: 2 },
-    { name: 'Молоко', quantity: 1 },
-    { name: 'Яйца', quantity: 12 }
-  ];
+];
 
-  sampleProducts.forEach(({ name, quantity }) => {
-    const product = {
-      id: uuidv4(),
-      name,
-      quantity,
-      purchased: false,
-      created_at: Date.now(),
-      updated_at: Date.now()
-    };
-    products.set(product.id, product);
-  });
+server.addService(phonebookProto.SubscriberService.service, {
+  getAll: (_, callback) => { 
+    callback(null, { subscribers }); 
+  }, 
+  
+  get: (call, callback) => { 
+    let subscriber = subscribers.find(n => n.id == call.request.id); 
+    
+    if (subscriber) { 
+      callback(null, subscriber);
+    } else { 
+      callback({ 
+        code: grpc.status.NOT_FOUND, 
+        details: "Не найдено" 
+      }); 
+    } 
+  },
 
-  console.log('Sample products added to the store');
-});
+  insert: (call, callback) => { 
+    let subscriber = call.request; 
+    
+    subscriber.id = uuidv4(); 
+    subscribers.push(subscriber); 
+    callback(null, subscriber); 
+  }, 
+ 
+  update: (call, callback) => { 
+    let existingSubscriber = subscribers.find(n => n.id == call.request.id); 
+  
+    if (existingSubscriber) { 
+      existingSubscriber.name = call.request.name; 
+      existingSubscriber.surname = call.request.surname; 
+      existingSubscriber.number = call.request.number; 
+      existingSubscriber.age = call.request.age; 
+      existingSubscriber.address = call.request.address; 
+      callback(null, existingSubscriber); 
+    } else { 
+      callback({ 
+        code: grpc.status.NOT_FOUND, 
+        details: "Не найдено" 
+      }); 
+    } 
+  },
+
+  remove: (call, callback) => { 
+    let existingSubscriberIndex = subscribers.findIndex( 
+      n => n.id == call.request.id 
+    ); 
+    
+    if (existingSubscriberIndex != -1) { 
+      subscribers.splice(existingSubscriberIndex, 1); 
+      callback(null, {}); 
+    } else { 
+      callback({ 
+        code: grpc.status.NOT_FOUND, 
+        details: "Не найдено" 
+      }); 
+    } 
+  } 
+}); 
+ 
+server.bindAsync(
+  "127.0.0.1:50051",
+  grpc.ServerCredentials.createInsecure(),
+  (err, port) => {
+    if (err) {
+      console.error(`Failed to bind server: ${err}`);
+      return;
+    }
+    console.log(`Сервер запущен по адресу http://127.0.0.1:${port}`);
+  }
+);

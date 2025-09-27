@@ -1,37 +1,70 @@
-const express = require('express');
-const { engine } = require('express-handlebars');
-const path = require('path');
-
+const client = require("./client");
+const path = require("path");
+const express = require("express");
+const bodyParser = require("body-parser");
 const app = express();
-const PORT = 3000;
 
-// Configure Handlebars
-app.engine('hbs', engine({
-  extname: '.hbs',
-  defaultLayout: false,
-  helpers: {
-    formatDate: (timestamp) => {
-      return new Date(parseInt(timestamp)).toLocaleString('ru-RU');
-    },
-    eq: (a, b) => a === b
-  }
-}));
+app.set("views", path.join(__dirname, "views"));
+app.set("view engine", "hbs");
 
-app.set('view engine', 'hbs');
-app.set('views', path.join(__dirname, 'views'));
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: false }));
 
-// Middleware
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, 'public')));
-
-// Routes
-app.get('/', (req, res) => {
-  res.render('products');
+app.get("/", (req, res) => {
+  client.getAll(null, (err, data) => {
+    if (!err) {
+      res.render("subscribers", {
+        results: data.subscribers
+      });
+    }
+  });
 });
 
-// Start the Express server
+app.post("/save", (req, res) => {
+  let newSubscriber = {
+    name: req.body.name,
+    surname: req.body.surname,
+    number:req.body.number,
+    age: req.body.age,
+    address: req.body.address
+  };
+
+  client.insert(newSubscriber, (err, data) => {
+    if (err) throw err;
+
+    console.log("Абонент создан", data);
+    res.redirect("/");
+  });
+});
+
+app.post("/update", (req, res) => {
+  const updateSubscriber = {
+    id: req.body.id,
+    name: req.body.name,
+    surname: req.body.surname,
+    number:req.body.number,
+    age: req.body.age,
+    address: req.body.address
+  };
+
+  client.update(updateSubscriber, (err, data) => {
+    if (err) throw err;
+    
+    console.log("Абонент успешно обновлён", data);
+    res.redirect("/");
+  });
+});
+
+app.post("/remove", (req, res) => {
+  client.remove({ id: req.body.subscriber_id }, (err, _) => {
+  if (err) throw err;
+  
+  console.log("Абонент удалён");
+  res.redirect("/");
+  });
+});
+
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Web client running on http://localhost:${PORT}`);
-  console.log('Open your browser and navigate to http://localhost:3000');
+  console.log("Сервер запущен на порту %d", PORT);
 });

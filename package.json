@@ -1,5 +1,5 @@
 {
-  "name": "grpc-shopping-list",
+  "name": "subscriber-list",
   "version": "1.0.0",
   "description": "gRPC Shopping List Management System",
   "main": "server.js",
@@ -12,15 +12,20 @@
   "dependencies": {
     "@grpc/grpc-js": "^1.9.14",
     "@grpc/proto-loader": "^0.7.10",
+    "concurrently": "^8.2.2",
     "express": "^4.18.2",
     "express-handlebars": "^7.1.2",
-    "uuid": "^9.0.1",
-    "concurrently": "^8.2.2"
+    "hbs": "^4.2.0",
+    "uuid": "^9.0.1"
   },
   "devDependencies": {
     "nodemon": "^3.0.2"
   },
-  "keywords": ["grpc", "shopping-list", "nodejs"],
+  "keywords": [
+    "grpc",
+    "shopping-list",
+    "nodejs"
+  ],
   "author": "",
   "license": "MIT"
 }
