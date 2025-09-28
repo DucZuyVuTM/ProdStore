@@ -1,4 +1,4 @@
-const PROTO_PATH = "./phonebook.proto";
+const PROTO_PATH = "./products.proto";
 
 var grpc = require("@grpc/grpc-js");
 var protoLoader = require("@grpc/proto-loader");
@@ -15,85 +15,85 @@ var phonebookProto = grpc.loadPackageDefinition(packageDefinition);
 const { v4: uuidv4 } = require("uuid");
 
 const server = new grpc.Server();
-const subscribers = [ 
+const products = [ 
   { 
     id: "a68b823c-7ca6-44bc-b721-fb4d5312cafc",
-    name: "Иван",
-    surname: "Иванов",
-    number: "987654321",
-    age: 23,
-    address: "Москва 1"
+    name: "Egg",
+    quantity: 10,
+    purchased: false,
+    created_at: "2025-09-21",
+    updated_at: "2025-09-24"
   },
   {
     id: "34415c7c-f82d-4e44-88ca-ae2a1aaa92b7",
-    name: "Пётр",
-    surname: "Петров",
-    number: "123456789",
-    age: 20,
-    address: "Москва 2"
+    name: "Chair",
+    quantity: 2,
+    purchased: true,
+    created_at: "2025-09-24",
+    updated_at: "2025-09-26"
   }
 ];
 
-server.addService(phonebookProto.SubscriberService.service, {
-  getAll: (_, callback) => { 
-    callback(null, { subscribers }); 
-  }, 
+server.addService(phonebookProto.ProductService.service, {
+  getAll: (_, callback) => {
+    callback(null, { products });
+  },
   
-  get: (call, callback) => { 
-    let subscriber = subscribers.find(n => n.id == call.request.id); 
+  get: (call, callback) => {
+    let product = products.find(n => n.id == call.request.id);
     
-    if (subscriber) { 
-      callback(null, subscriber);
-    } else { 
-      callback({ 
-        code: grpc.status.NOT_FOUND, 
-        details: "Не найдено" 
-      }); 
-    } 
+    if (product) {
+      callback(null, product);
+    } else {
+      callback({
+        code: grpc.status.NOT_FOUND,
+        details: "Not found"
+      });
+    }
   },
 
-  insert: (call, callback) => { 
-    let subscriber = call.request; 
+  insert: (call, callback) => {
+    let product = call.request;
     
-    subscriber.id = uuidv4(); 
-    subscribers.push(subscriber); 
-    callback(null, subscriber); 
-  }, 
+    product.id = uuidv4();
+    products.push(product);
+    callback(null, product);
+  },
  
-  update: (call, callback) => { 
-    let existingSubscriber = subscribers.find(n => n.id == call.request.id); 
+  update: (call, callback) => {
+    let existingProduct = products.find(n => n.id == call.request.id);
   
-    if (existingSubscriber) { 
-      existingSubscriber.name = call.request.name; 
-      existingSubscriber.surname = call.request.surname; 
-      existingSubscriber.number = call.request.number; 
-      existingSubscriber.age = call.request.age; 
-      existingSubscriber.address = call.request.address; 
-      callback(null, existingSubscriber); 
-    } else { 
-      callback({ 
-        code: grpc.status.NOT_FOUND, 
-        details: "Не найдено" 
-      }); 
-    } 
+    if (existingProduct) {
+      existingProduct.name = call.request.name;
+      existingProduct.quantity = call.request.quantity;
+      existingProduct.purchased = call.request.purchased;
+      existingProduct.created_at = call.request.created_at;
+      existingProduct.updated_at = call.request.updated_at;
+      callback(null, existingProduct);
+    } else {
+      callback({
+        code: grpc.status.NOT_FOUND,
+        details: "Not found"
+      });
+    }
   },
 
-  remove: (call, callback) => { 
-    let existingSubscriberIndex = subscribers.findIndex( 
-      n => n.id == call.request.id 
-    ); 
+  remove: (call, callback) => {
+    let existingProductIndex = products.findIndex(
+      n => n.id == call.request.id
+    );
     
-    if (existingSubscriberIndex != -1) { 
-      subscribers.splice(existingSubscriberIndex, 1); 
-      callback(null, {}); 
-    } else { 
-      callback({ 
-        code: grpc.status.NOT_FOUND, 
-        details: "Не найдено" 
-      }); 
-    } 
-  } 
-}); 
+    if (existingProductIndex != -1) {
+      products.splice(existingProductIndex, 1);
+      callback(null, {});
+    } else {
+      callback({
+        code: grpc.status.NOT_FOUND,
+        details: "Not Found"
+      });
+    }
+  }
+});
  
 server.bindAsync(
   "127.0.0.1:50051",
@@ -103,6 +103,6 @@ server.bindAsync(
       console.error(`Failed to bind server: ${err}`);
       return;
     }
-    console.log(`Сервер запущен по адресу http://127.0.0.1:${port}`);
+    console.log(`Server running at http://127.0.0.1:${port}`);
   }
 );

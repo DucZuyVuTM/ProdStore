@@ -1,5 +1,5 @@
 {
-  "name": "subscriber-list",
+  "name": "prodstore",
   "version": "1.0.0",
   "description": "gRPC Shopping List Management System",
   "main": "server.js",

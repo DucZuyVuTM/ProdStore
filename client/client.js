@@ -1,4 +1,4 @@
-const PROTO_PATH = "./phonebook.proto";
+const PROTO_PATH = "./products.proto";
 
 const grpc = require("@grpc/grpc-js");
 const protoLoader = require("@grpc/proto-loader");
@@ -10,8 +10,8 @@ var packageDefinition = protoLoader.loadSync(PROTO_PATH, {
   arrays: true
 });
 
-const SubscriberService = grpc.loadPackageDefinition(packageDefinition).SubscriberService;
-const client = new SubscriberService(
+const ProductService = grpc.loadPackageDefinition(packageDefinition).ProductService;
+const client = new ProductService(
   "localhost:50051",
   grpc.credentials.createInsecure()
 );
