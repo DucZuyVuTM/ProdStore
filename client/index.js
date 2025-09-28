@@ -24,7 +24,7 @@ app.post("/save", (req, res) => {
   let newProduct = {
     name: req.body.name,
     quantity: req.body.quantity,
-    purchased: req.body.purchased,
+    purchased: req.body.purchased === 'true',
     created_at: req.body.created_at,
     updated_at: req.body.updated_at
   };
@@ -42,7 +42,7 @@ app.post("/update", (req, res) => {
     id: req.body.id,
     name: req.body.name,
     quantity: req.body.quantity,
-    purchased: req.body.purchased,
+    purchased: req.body.purchased === 'true',
     created_at: req.body.created_at,
     updated_at: req.body.updated_at
   };

@@ -120,7 +120,7 @@
               <label class="mr-3">
                 <input
                   type="radio"
-                  name="purchased"
+                  name="purchased_radio"
                   value="false"
                   checked
                   onchange="updatePurchased('new')"
@@ -129,7 +129,7 @@
               <label>
                 <input
                   type="radio"
-                  name="purchased"
+                  name="purchased_radio"
                   value="true"
                   onchange="updatePurchased('new')"
                 > Purchased
@@ -207,7 +207,7 @@
               <label class="mr-3">
                 <input
                   type="radio"
-                  name="purchased"
+                  name="purchased_radio_edit"
                   value="false"
                   onchange="updatePurchased('edit')"
                 > Available
@@ -215,7 +215,7 @@
               <label>
                 <input
                   type="radio"
-                  name="purchased"
+                  name="purchased_radio_edit"
                   value="true"
                   onchange="updatePurchased('edit')"
                 > Purchased
@@ -303,6 +303,13 @@
   ></script>
   <script>
     $(document).ready(function () {
+      // Initialize new product modal
+      $('#newProductModal').on('show.bs.modal', function () {
+        // Reset form and set default values
+        $('#newProductModal input[name="purchased_radio"][value="false"]').prop('checked', true);
+        $('#newPurchased').val('false');
+      });
+
       $('#products_table').on('click', '.edit', function () {
         $('#editProductModal').modal('show');
         
@@ -314,13 +321,18 @@
 
         // Set radio buttons and hidden input based on purchased
         const purchased = $(this).data('purchased');
-        $('#editPurchased').val(purchased);
-        if (purchased) {
-          $('#editProductModal input[name="purchased"][value="true"]').prop('checked', true);
-          $('#editProductModal input[name="purchased"][value="false"]').prop('checked', false);
+        
+        // Convert to boolean for comparison
+        const isPurchased = purchased === true || purchased === 'true' || purchased === 1 || purchased === '1';
+        
+        if (isPurchased) {
+          $('#editProductModal input[name="purchased_radio_edit"][value="true"]').prop('checked', true);
+          $('#editProductModal input[name="purchased_radio_edit"][value="false"]').prop('checked', false);
+          $('#editPurchased').val('true');
         } else {
-          $('#editProductModal input[name="purchased"][value="true"]').prop('checked', false);
-          $('#editProductModal input[name="purchased"][value="false"]').prop('checked', true);
+          $('#editProductModal input[name="purchased_radio_edit"][value="false"]').prop('checked', true);
+          $('#editProductModal input[name="purchased_radio_edit"][value="true"]').prop('checked', false);
+          $('#editPurchased').val('false');
         }
       }).on('click', '.remove', function () {
         $('#removeProductModal').modal('show');
@@ -330,10 +342,19 @@
     });
 
     function updatePurchased(modalType) {
-      const selector = modalType === 'new' ? '#newProductModal' : '#editProductModal';
-      const radioPurchased = document.querySelector(`${selector} input[name="purchased"][value="true"]`);
-      const hiddenInput = document.getElementById(modalType === 'new' ? 'newPurchased' : 'editPurchased');
-      hiddenInput.value = radioPurchased.checked ? true : false;
+      if (modalType === 'new') {
+        const checkedRadio = document.querySelector('#newProductModal input[name="purchased_radio"]:checked');
+        const hiddenInput = document.getElementById('newPurchased');
+        if (checkedRadio) {
+          hiddenInput.value = checkedRadio.value;
+        }
+      } else {
+        const checkedRadio = document.querySelector('#editProductModal input[name="purchased_radio_edit"]:checked');
+        const hiddenInput = document.getElementById('editPurchased');
+        if (checkedRadio) {
+          hiddenInput.value = checkedRadio.value;
+        }
+      }
     }
   </script>
 </body>
